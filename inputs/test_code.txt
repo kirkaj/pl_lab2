@@ -1,0 +1,15 @@
+function sum_array(arr as int(), len as int) as int
+    dim i, s as int
+
+    s = 0;
+    i = 0;
+    max();
+    while i < len
+        s = s + arr(i)*2;
+        i = i + 1;
+    wend
+    foo();	
+    sum_array = s;
+end function
+
+

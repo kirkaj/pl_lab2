@@ -1,0 +1,38 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Build CFG builder&printer",
+            "type": "shell",
+            "command": "g++",
+            "args": [
+                "-std=c++17",
+                "-o",
+                "cfg_builder",
+                "src/main.cpp",
+                "src/ControlFlowGraph*.cpp",
+                "src/CallGraph*.cpp",
+                "../pl_lab1/src/ASTBuilder.cpp",
+                "../pl_lab1/generated/practicumGrammar*.cpp",
+                "-Iinclude",
+                "-I/usr/local/include/antlr4-runtime",
+                "-I../pl_lab1/include",
+                "-I../pl_lab1/generated",
+                "-I${workspaceFolder}",
+                "-L/usr/local/lib",
+                "-lantlr4-runtime",
+                "-Wl,-rpath,/usr/local/lib"
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "presentation": {
+                "reveal": "always"
+            },
+            "problemMatcher": "$gcc",
+            "detail": "Compiler flags and linking for parser",
+            "isBackground": false 
+        }
+    ]
+}

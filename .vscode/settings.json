@@ -1,0 +1,8 @@
+{
+    "cmake.ignoreCMakeListsMissing": true,
+    "files.associations": {
+        "bitset": "cpp",
+        "string_view": "cpp",
+        "regex": "cpp"
+    }
+}

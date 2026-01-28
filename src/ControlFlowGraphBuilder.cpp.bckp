@@ -1,0 +1,138 @@
+#include "ControlFlowGraphBuilder.h"
+#include "ControlFlowGraph.h"
+
+using namespace ast;
+
+FlowResult ControlFlowGraphBuilder::dispatch(const Statement* stmt) {
+    if (!stmt) return {currentOpenBlock, currentOpenBlock};
+
+    if (const auto* n = dynamic_cast<const VarDeclaration*>(stmt)) 
+        return visitVarDeclaration(n);
+    if (const auto* n = dynamic_cast<const ExpressionStatement*>(stmt)) 
+        return visitExpressionStatement(n);
+    if (const auto* n = dynamic_cast<const IfStatement*>(stmt)) 
+        return visitIfStatement(n);
+    if (const auto* n = dynamic_cast<const WhileStatement*>(stmt)) 
+        return visitWhileStatement(n);
+    
+    ensureOpenBlock();
+    return {currentOpenBlock, currentOpenBlock};
+}
+
+FlowResult ControlFlowGraphBuilder::visitVarDeclaration(const VarDeclaration* node) {
+    auto block = ensureOpenBlock();
+    if (node) {
+        block->statements->statements.push_back(std::make_shared<ast::VarDeclaration>(*node));
+    }
+    return {block, block};
+}
+
+FlowResult ControlFlowGraphBuilder::visitExpressionStatement(const ExpressionStatement* node) {
+    auto block = ensureOpenBlock();
+    if (node) {
+        block->statements->statements.push_back(std::make_shared<ast::ExpressionStatement>(*node));
+    }    
+    return {block, block};
+}
+
+FlowResult ControlFlowGraphBuilder::visitBlock(const Block* node) {
+    if (!node) return {currentOpenBlock, currentOpenBlock};
+    
+    std::shared_ptr<BasicBlockNode> startNode = ensureOpenBlock();
+    for (const auto& stmtPtr : node->statements) {
+        dispatch(stmtPtr.get());
+    }
+    return {startNode, currentOpenBlock};
+}
+
+std::shared_ptr<BasicBlockNode> ControlFlowGraphBuilder::ensureOpenBlock() {
+    if (!currentOpenBlock) {
+        currentOpenBlock = createNewBlock();
+    }
+    return currentOpenBlock;
+}
+
+std::shared_ptr<BasicBlockNode> ControlFlowGraphBuilder::createNewBlock() {
+    auto block = std::make_shared<BasicBlockNode>(nextBlockID++);
+    currentCFG->addNode(block);
+    return block;
+}
+
+std::shared_ptr<ControlFlowGraph> ControlFlowGraphBuilder::build(const std::shared_ptr<FunctionDefinition>& funcDef) {
+    currentCFG = std::make_shared<ControlFlowGraph>();
+    nextBlockID = 0;
+
+    auto entryBlock = createNewBlock(); 
+    auto exitBlock = createNewBlock(); 
+
+    currentCFG->entryBlock = entryBlock;
+    currentCFG->exitBlock = exitBlock;
+
+    currentOpenBlock = entryBlock;
+    visitBlock(funcDef->body.get());
+
+    if (currentOpenBlock) {
+        currentOpenBlock->nextDefault = exitBlock;
+    }
+
+    return currentCFG;
+}
+
+FlowResult ControlFlowGraphBuilder::visitWhileStatement(const WhileStatement* node) {
+    auto conditionBlock = createNewBlock();    
+    conditionBlock->statements->statements.push_back(
+        std::make_shared<ast::WhileStatement>(*node)
+    );
+
+    if (currentOpenBlock) {
+        currentOpenBlock->nextDefault = conditionBlock;
+    }
+    currentOpenBlock = createNewBlock();
+    auto bodyRes = visitBlock(node->body.get());
+    
+    auto exitBlock = createNewBlock();
+
+    conditionBlock->nextDefault = bodyRes.startBlock;
+    conditionBlock->nextConditional = exitBlock;
+
+    if (currentOpenBlock) {
+        currentOpenBlock->nextDefault = conditionBlock; 
+    }
+
+    currentOpenBlock = exitBlock; 
+    return {conditionBlock, exitBlock};
+}
+
+FlowResult ControlFlowGraphBuilder::visitIfStatement(const IfStatement* node) {
+    auto conditionBlock = createNewBlock();
+    conditionBlock->statements->statements.push_back(
+        std::make_shared<ast::IfStatement>(*node)
+    );
+
+    if (currentOpenBlock) {
+        currentOpenBlock->nextDefault = conditionBlock;
+    }
+
+    auto joinBlock = createNewBlock();
+
+    currentOpenBlock = createNewBlock();
+    auto thenRes = visitBlock(node->thenBlock.get());
+    conditionBlock->nextDefault = thenRes.startBlock;
+    if (currentOpenBlock) {
+        currentOpenBlock->nextDefault = joinBlock;
+    }
+
+    if (node->elseBlock) {
+        currentOpenBlock = createNewBlock();
+        auto elseRes = visitBlock(node->elseBlock.get());
+        conditionBlock->nextConditional = elseRes.startBlock;
+        if (currentOpenBlock) {
+            currentOpenBlock->nextDefault = joinBlock;
+        }
+    } else {
+        conditionBlock->nextConditional = joinBlock;
+    }
+
+    currentOpenBlock = joinBlock;
+    return {conditionBlock, joinBlock};
+}

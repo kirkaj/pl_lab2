@@ -1,0 +1,11 @@
+digraph GlobalCallGraph {
+  rankdir=LR;
+  node [fontname="Courier", shape=box, style="filled,rounded", fillcolor="#f9f9f9"];
+  edge [color="#444444", arrowhead=vee];
+  subgraph cluster_0 {
+    label="../pl_lab3/src_listing_2.txt";
+    color="#2c3e50";
+    style=dashed;
+    "f";
+  }
+}

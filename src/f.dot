@@ -1,0 +1,6 @@
+digraph CFG {
+  node [shape=box, style="filled, rounded", fontname="Courier", width=0, margin=0.1,fontsize=8];
+  BB0 [label="Block 0\ldim i, a, b, c, d, e, d, f, g, s, z, v, o as int\lcall(func())\li = i + 1\l"];
+  BB0 -> BB1 [label="next"];
+  BB1 [label="Block 1\l"];
+}
